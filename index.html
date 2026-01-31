@@ -1,0 +1,65 @@
+%%writefile app.py
+import streamlit as st
+import yfinance as yf
+import google.generativeai as genai
+from datetime import datetime, timedelta
+from PIL import Image
+
+# إعداد المحرك بمفتاحك الخاص
+genai.configure(api_key="AIzaSyDNjG6-AqTW7QtZXPvSoruDxsujSL-VqQo")
+model = genai.GenerativeModel('gemini-1.5-flash')
+
+# تصميم الواجهة الاحترافية (Dark Trading Mode)
+st.set_page_config(page_title="التداول المظلم | محمد", layout="wide")
+st.markdown("""
+    <style>
+    .main { background-color: #000000; color: #00ff00; }
+    .stApp { background-color: #000000; }
+    h1, h2, h3 { color: #ffffff !important; }
+    .stButton>button { background-color: #1e1e1e; color: #00ff00; border: 1px solid #00ff00; width: 100%; }
+    </style>
+    """, unsafe_allow_html=True)
+
+# نظام الـ 3 أيام
+if 'join_date' not in st.session_state:
+    st.session_state.join_date = datetime.now()
+
+expire_date = st.session_state.join_date + timedelta(days=3)
+is_expired = datetime.now() > expire_date
+
+# محتوى الموقع
+if is_expired:
+    st.error("⚠️ انتهت الفترة التجريبية (3 أيام)")
+    st.subheader("للتفعيل والحصول على اشتراك شهري، تواصل مع الدعم الفني:")
+    st.markdown("[📞 اضغط هنا للتواصل مع محمد (واتساب)](https://wa.me/966XXXXXXXXX)")
+    st.stop()
+
+st.title("🛡️ منصة التداول المظلم - بإدارة محمد")
+st.sidebar.success(f"🔓 وصول مجاني: متبقي {(expire_date - datetime.now()).days + 1} أيام")
+
+col1, col2 = st.columns([1.5, 2])
+
+with col1:
+    st.subheader("💬 محادثة ودعم فني ذكي")
+    user_query = st.text_input("اسأل عن سعر الذهب أو تأثير الأخبار...")
+    if user_query:
+        response = model.generate_content(f"أجب كخبير تداول محترف عن: {user_query}")
+        st.info(response.text)
+
+with col2:
+    # جلب السعر الحي
+    gold_data = yf.Ticker("GC=F").history(period="1d")
+    current_price = gold_data['Close'].iloc[-1]
+    st.metric("سعر الذهب العالمي (XAUUSD)", value=f"${current_price:.2f}", delta="Live")
+
+    st.subheader("📸 تحليل الشارت (رادار الذيول)")
+    file = st.file_uploader("ارفع صورة الشارت هنا", type=["png", "jpg", "jpeg"])
+    if file:
+        img = Image.open(file)
+        st.image(img, caption="جاري فحص السيولة الذيول...")
+        if st.button("🚀 استخراج صفقة فورية"):
+            # هنا نستخدم ذكاء Gemini لتحليل الصورة بناءً على استراتيجياتك
+            prompt = "حلل صورة الشارت هذه. ابحث عن ذيول الشموع الطويلة ومناطق الدعم. اعطني: نقطة دخول، هدف أول، هدف ثاني، ووقف خسارة."
+            res = model.generate_content([prompt, img])
+            st.success("التحليل الفني للذكاء الاصطناعي:")
+            st.write(res.text)
